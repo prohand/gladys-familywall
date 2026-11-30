@@ -1,6 +1,6 @@
 {
   "name": "gladys-familywall",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "FamilyWall family calendar and lists for Gladys Assistant.",
   "type": "module",
