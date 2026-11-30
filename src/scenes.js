@@ -1,41 +1,52 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+// Each handler receives the RESOLVED fields (scene variables substituted,
+// defaults applied, validated by the core; a `"source": "devices"` field is the
+// chosen device external_id) and resolves the declared `outputs`. Throwing
+// fails this action only: the scene logs it and continues.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// The scene TRIGGERS are fired by the refreshes (src/service.js); a change made
+// here never fires one (no loop through the integration).
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { describeNextEvent, eventsToday, upcomingEvents } from './devices/agenda.js';
 
 const logger = createLogger({ name: 'scenes' });
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  // Add an item to a list ("Milk" to the shopping list).
+  async add_list_item(service, { fields }) {
+    logger.info('Scene action add_list_item');
+    const { itemId, remaining } = await service.addItem(fields.list, fields.item);
+    return { item_id: itemId, remaining };
+  },
+
+  // Tick off the item of a list a text designates (case and accents ignored).
+  async complete_list_item(service, { fields }) {
+    logger.info('Scene action complete_list_item');
+    const { completed, item, remaining } = await service.completeItem(fields.list, fields.item);
+    return { completed, item, remaining };
+  },
+
+  // Read FamilyWall now, and hand the calendar summary to the scene.
+  async refresh(service) {
+    logger.info('Scene action refresh');
+    const snapshot = await service.refresh();
+    if (!snapshot) {
+      throw new Error('FamilyWall is not configured: fill in the e-mail and the password');
+    }
+    const { config } = service;
+    const now = service.now();
+    return {
+      events_today: eventsToday(snapshot, now).length,
+      upcoming_events: upcomingEvents(snapshot, now, config.upcoming_days).length,
+      next_event: describeNextEvent(snapshot, {
+        now,
+        days: config.upcoming_days,
+        language: config.language,
+      }),
+    };
   },
 };

@@ -13,5 +13,20 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the FamilyWall integration, created from the Gladys JavaScript template.
+- Sign-in to FamilyWall with the account e-mail and password, with a "Test the connection" button and the connection status in the Configuration screen.
+- Family calendar device: events today, upcoming events, next event.
+- One device per FamilyWall list (shopping, to-do...): items left, items in total, items to do.
+- Scene triggers: item added to a list, item ticked off a list, event coming up.
+- Scene actions: add an item to a list, tick off an item, refresh FamilyWall.
+- "FamilyWall overview" dashboard widget: counts, next events, a list and a button to add an item.
+- Documentation in English, French, German and Spanish, and the cover image.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked at its latest version (0.16.1, no upgrade needed).
+
+### Removed
+
+- The template examples: demo devices, Open-Meteo weather station, their manifest entries, tests and documentation.
 
 [Unreleased]: https://github.com/prohand/gladys-familywall/commits/main
