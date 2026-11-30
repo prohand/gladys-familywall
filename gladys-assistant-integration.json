@@ -3,177 +3,573 @@
   "type": "device",
   "name": "FamilyWall",
   "description": {
-    "en": "Organiseur familial français",
-    "fr": "Intégration FamilyWall pour Gladys Assistant.",
-    "de": "FamilyWall-Integration für Gladys Assistant.",
-    "es": "Integración de FamilyWall para Gladys Assistant."
+    "en": "Your FamilyWall family calendar and shopping lists in Gladys.",
+    "fr": "L'agenda familial et les listes de courses FamilyWall dans Gladys.",
+    "de": "Familienkalender und Einkaufslisten von FamilyWall in Gladys.",
+    "es": "La agenda familiar y las listas de la compra de FamilyWall en Gladys."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-familywall:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-familywall/main/cover.png",
   "categories": ["services"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your FamilyWall account",
+        "fr": "Votre compte FamilyWall",
+        "de": "Ihr FamilyWall-Konto",
+        "es": "Su cuenta FamilyWall"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Sign in with the e-mail and password you use in the FamilyWall app. FamilyWall has no official API: the integration uses the one of its website, read only by your Gladys.",
+        "fr": "Connectez-vous avec l'e-mail et le mot de passe de l'application FamilyWall. FamilyWall n'a pas d'API officielle : l'intégration utilise celle de son site web, lue uniquement par votre Gladys.",
+        "de": "Melden Sie sich mit der E-Mail und dem Passwort der FamilyWall-App an. FamilyWall hat keine offizielle API: Die Integration nutzt die der Website, nur von Ihrem Gladys gelesen.",
+        "es": "Inicie sesión con el correo y la contraseña de la aplicación FamilyWall. FamilyWall no tiene API oficial: la integración usa la de su sitio web, leída solo por su Gladys."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.familywall.com",
+          "label": {
+            "en": "FamilyWall website",
+            "fr": "Site FamilyWall",
+            "de": "FamilyWall-Website",
+            "es": "Sitio de FamilyWall"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": { "en": "E-mail", "fr": "E-mail", "de": "E-Mail", "es": "Correo electrónico" },
+      "placeholder": {
+        "en": "e.g. me@example.com",
+        "fr": "ex. moi@exemple.fr",
+        "de": "z. B. ich@beispiel.de",
+        "es": "p. ej. yo@ejemplo.es"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "key": "password",
+      "type": "secret",
+      "label": { "en": "Password", "fr": "Mot de passe", "de": "Passwort", "es": "Contraseña" },
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "key": "settings",
+      "type": "section",
+      "label": { "en": "Settings", "fr": "Réglages", "de": "Einstellungen", "es": "Ajustes" },
+      "description": {
+        "en": "How often FamilyWall is read, how far ahead the calendar looks, and when the \"event coming up\" scene trigger fires.",
+        "fr": "Fréquence de lecture de FamilyWall, horizon de l'agenda, et moment où le déclencheur de scène « Événement imminent » se déclenche.",
+        "de": "Wie oft FamilyWall gelesen wird, wie weit der Kalender vorausschaut und wann der Szenenauslöser „Termin steht bevor“ auslöst.",
+        "es": "Frecuencia de lectura de FamilyWall, horizonte de la agenda y momento en que se activa el disparador de escena «Evento próximo»."
+      }
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Seconds between two reads of FamilyWall (one minute minimum).",
+        "fr": "Secondes entre deux lectures de FamilyWall (une minute minimum).",
+        "de": "Sekunden zwischen zwei Abrufen von FamilyWall (mindestens eine Minute).",
+        "es": "Segundos entre dos lecturas de FamilyWall (un minuto como mínimo)."
       },
       "required": false,
       "default": 300,
       "min": 60,
       "max": 3600
-    }
-  ],
-  "actions": [
-    {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
+      "key": "upcoming_days",
+      "type": "number",
+      "label": {
+        "en": "Calendar horizon (days)",
+        "fr": "Horizon de l'agenda (jours)",
+        "de": "Kalenderhorizont (Tage)",
+        "es": "Horizonte de la agenda (días)"
+      },
+      "description": {
+        "en": "Number of days counted in the upcoming events.",
+        "fr": "Nombre de jours pris en compte dans les événements à venir.",
+        "de": "Anzahl der Tage für die anstehenden Termine.",
+        "es": "Número de días tenidos en cuenta en los próximos eventos."
+      },
+      "required": false,
+      "default": 7,
+      "min": 1,
+      "max": 30
+    },
+    {
+      "key": "reminder_minutes",
+      "type": "number",
+      "label": {
+        "en": "Reminder (minutes before)",
+        "fr": "Rappel (minutes avant)",
+        "de": "Erinnerung (Minuten vorher)",
+        "es": "Aviso (minutos antes)"
+      },
+      "description": {
+        "en": "Minutes before a timed event the \"event coming up\" trigger fires (0 = at the start). All-day events fire at midnight.",
+        "fr": "Minutes avant un événement horaire où le déclencheur « Événement imminent » se déclenche (0 = au début). Les événements d'une journée entière se déclenchent à minuit.",
+        "de": "Minuten vor einem Termin mit Uhrzeit, zu denen „Termin steht bevor“ auslöst (0 = zu Beginn). Ganztägige Termine lösen um Mitternacht aus.",
+        "es": "Minutos antes de un evento con hora en que se activa «Evento próximo» (0 = al inicio). Los eventos de todo el día se activan a medianoche."
+      },
+      "required": false,
+      "default": 15,
+      "min": 0,
+      "max": 1440
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the device texts",
+        "fr": "Langue des textes des appareils",
+        "de": "Sprache der Gerätetexte",
+        "es": "Idioma de los textos de los dispositivos"
+      },
+      "description": {
+        "en": "Used for the device names and the texts they publish (next event, items to do).",
+        "fr": "Utilisée pour le nom des appareils et les textes qu'ils publient (prochain événement, articles à faire).",
+        "de": "Für die Gerätenamen und die veröffentlichten Texte (nächster Termin, offene Einträge).",
+        "es": "Para los nombres de los dispositivos y los textos que publican (próximo evento, pendientes)."
+      },
+      "required": false,
+      "default": "fr",
+      "options": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "value": "en",
+          "label": { "en": "English", "fr": "Anglais", "de": "Englisch", "es": "Inglés" }
+        },
+        {
+          "value": "fr",
+          "label": { "en": "French", "fr": "Français", "de": "Französisch", "es": "Francés" }
+        },
+        {
+          "value": "de",
+          "label": { "en": "German", "fr": "Allemand", "de": "Deutsch", "es": "Alemán" }
+        },
+        {
+          "value": "es",
+          "label": { "en": "Spanish", "fr": "Espagnol", "de": "Spanisch", "es": "Español" }
         }
       ]
     }
   ],
+  "actions": [
+    {
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
+    }
+  ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "list_item_added",
+      "label": {
+        "en": "Item added to a FamilyWall list",
+        "fr": "Article ajouté à une liste FamilyWall",
+        "de": "Eintrag zu einer FamilyWall-Liste hinzugefügt",
+        "es": "Artículo añadido a una lista de FamilyWall"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Someone added an item to a list (from the app, the website, a voice assistant...).",
+        "fr": "Quelqu'un a ajouté un article à une liste (depuis l'appli, le site, un assistant vocal...).",
+        "de": "Jemand hat einer Liste einen Eintrag hinzugefügt (App, Website, Sprachassistent...).",
+        "es": "Alguien añadió un artículo a una lista (desde la app, la web, un asistente de voz...)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": { "en": "List", "fr": "Liste", "de": "Liste", "es": "Lista" }
+        }
+      ],
+      "variables": [
+        {
+          "key": "item",
+          "type": "string",
+          "label": { "en": "Item", "fr": "Article", "de": "Eintrag", "es": "Artículo" }
         },
         {
-          "key": "target",
+          "key": "list",
+          "type": "string",
+          "label": {
+            "en": "List name",
+            "fr": "Nom de la liste",
+            "de": "Listenname",
+            "es": "Nombre de la lista"
+          }
+        },
+        {
+          "key": "remaining",
+          "type": "number",
+          "label": {
+            "en": "Items left",
+            "fr": "Articles restants",
+            "de": "Offene Einträge",
+            "es": "Pendientes"
+          }
+        }
+      ]
+    },
+    {
+      "key": "list_item_completed",
+      "label": {
+        "en": "Item ticked off a FamilyWall list",
+        "fr": "Article coché dans une liste FamilyWall",
+        "de": "Eintrag einer FamilyWall-Liste abgehakt",
+        "es": "Artículo marcado en una lista de FamilyWall"
+      },
+      "description": {
+        "en": "Someone ticked an item off a list (bought, done).",
+        "fr": "Quelqu'un a coché un article d'une liste (acheté, fait).",
+        "de": "Jemand hat einen Eintrag einer Liste abgehakt (gekauft, erledigt).",
+        "es": "Alguien marcó un artículo de una lista (comprado, hecho)."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "List", "fr": "Liste", "de": "Liste", "es": "Lista" }
+        }
+      ],
+      "variables": [
+        {
+          "key": "item",
+          "type": "string",
+          "label": { "en": "Item", "fr": "Article", "de": "Eintrag", "es": "Artículo" }
+        },
+        {
+          "key": "list",
+          "type": "string",
+          "label": {
+            "en": "List name",
+            "fr": "Nom de la liste",
+            "de": "Listenname",
+            "es": "Nombre de la lista"
+          }
+        },
+        {
+          "key": "remaining",
+          "type": "number",
+          "label": {
+            "en": "Items left",
+            "fr": "Articles restants",
+            "de": "Offene Einträge",
+            "es": "Pendientes"
+          }
+        }
+      ]
+    },
+    {
+      "key": "event_upcoming",
+      "label": {
+        "en": "FamilyWall event coming up",
+        "fr": "Événement FamilyWall imminent",
+        "de": "FamilyWall-Termin steht bevor",
+        "es": "Evento de FamilyWall próximo"
+      },
+      "description": {
+        "en": "An event of the family calendar starts soon (reminder set in the configuration).",
+        "fr": "Un événement de l'agenda familial commence bientôt (rappel réglé dans la configuration).",
+        "de": "Ein Termin des Familienkalenders beginnt bald (Erinnerung in der Konfiguration).",
+        "es": "Un evento de la agenda familiar empieza pronto (aviso fijado en la configuración)."
+      },
+      "fields": [
+        {
+          "key": "kind",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Event kind",
+            "fr": "Type d'événement",
+            "de": "Terminart",
+            "es": "Tipo de evento"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "timed",
+              "label": {
+                "en": "With a time",
+                "fr": "Avec un horaire",
+                "de": "Mit Uhrzeit",
+                "es": "Con hora"
+              }
+            },
+            {
+              "value": "all_day",
+              "label": {
+                "en": "All day",
+                "fr": "Journée entière",
+                "de": "Ganztägig",
+                "es": "Todo el día"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "event",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": { "en": "Event", "fr": "Événement", "de": "Termin", "es": "Evento" }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": { "en": "Location", "fr": "Lieu", "de": "Ort", "es": "Lugar" }
+        },
+        {
+          "key": "start_time",
+          "type": "string",
+          "label": {
+            "en": "Start time",
+            "fr": "Heure de début",
+            "de": "Beginn",
+            "es": "Hora de inicio"
+          }
+        },
+        {
+          "key": "minutes_until",
+          "type": "number",
+          "label": {
+            "en": "Minutes until the start",
+            "fr": "Minutes avant le début",
+            "de": "Minuten bis zum Beginn",
+            "es": "Minutos hasta el inicio"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "add_list_item",
+      "label": {
+        "en": "Add an item to a FamilyWall list",
+        "fr": "Ajouter un article à une liste FamilyWall",
+        "de": "Eintrag zu einer FamilyWall-Liste hinzufügen",
+        "es": "Añadir un artículo a una lista de FamilyWall"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Adds an item to the chosen list, shared with the whole family.",
+        "fr": "Ajoute un article à la liste choisie, partagé avec toute la famille.",
+        "de": "Fügt der gewählten Liste einen Eintrag hinzu, für die ganze Familie.",
+        "es": "Añade un artículo a la lista elegida, compartido con toda la familia."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
+          "key": "list",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": { "en": "List", "fr": "Liste", "de": "Liste", "es": "Lista" },
+          "required": true
+        },
+        {
+          "key": "item",
+          "type": "string",
+          "label": { "en": "Item", "fr": "Article", "de": "Eintrag", "es": "Artículo" },
+          "placeholder": {
+            "en": "e.g. Milk",
+            "fr": "ex. Lait",
+            "de": "z. B. Milch",
+            "es": "p. ej. Leche"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "item_id",
+          "type": "string",
+          "label": {
+            "en": "Item identifier",
+            "fr": "Identifiant de l'article",
+            "de": "Eintrags-ID",
+            "es": "Identificador del artículo"
+          }
+        },
+        {
+          "key": "remaining",
+          "type": "number",
+          "label": {
+            "en": "Items left",
+            "fr": "Articles restants",
+            "de": "Offene Einträge",
+            "es": "Pendientes"
+          }
+        }
+      ]
+    },
+    {
+      "key": "complete_list_item",
+      "label": {
+        "en": "Tick off an item of a FamilyWall list",
+        "fr": "Cocher un article d'une liste FamilyWall",
+        "de": "Eintrag einer FamilyWall-Liste abhaken",
+        "es": "Marcar un artículo de una lista de FamilyWall"
+      },
+      "description": {
+        "en": "Ticks off the item named (case and accents ignored), if it is in the list.",
+        "fr": "Coche l'article nommé (sans tenir compte des majuscules ni des accents), s'il est dans la liste.",
+        "de": "Hakt den genannten Eintrag ab (ohne Groß-/Kleinschreibung und Akzente), falls vorhanden.",
+        "es": "Marca el artículo indicado (sin importar mayúsculas ni acentos), si está en la lista."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "list",
+          "type": "select",
+          "source": "devices",
+          "label": { "en": "List", "fr": "Liste", "de": "Liste", "es": "Lista" },
+          "required": true
+        },
+        {
+          "key": "item",
+          "type": "string",
+          "label": { "en": "Item", "fr": "Article", "de": "Eintrag", "es": "Artículo" },
+          "placeholder": {
+            "en": "e.g. Milk",
+            "fr": "ex. Lait",
+            "de": "z. B. Milch",
+            "es": "p. ej. Leche"
+          },
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "key": "completed",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Item ticked off",
+            "fr": "Article coché",
+            "de": "Eintrag abgehakt",
+            "es": "Artículo marcado"
+          }
+        },
+        {
+          "key": "item",
+          "type": "string",
+          "label": { "en": "Item", "fr": "Article", "de": "Eintrag", "es": "Artículo" }
+        },
+        {
+          "key": "remaining",
+          "type": "number",
+          "label": {
+            "en": "Items left",
+            "fr": "Articles restants",
+            "de": "Offene Einträge",
+            "es": "Pendientes"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh",
+      "label": {
+        "en": "Refresh FamilyWall",
+        "fr": "Rafraîchir FamilyWall",
+        "de": "FamilyWall aktualisieren",
+        "es": "Actualizar FamilyWall"
+      },
+      "description": {
+        "en": "Reads FamilyWall now and gives the calendar summary to the scene.",
+        "fr": "Lit FamilyWall tout de suite et donne le résumé de l'agenda à la scène.",
+        "de": "Liest FamilyWall sofort und gibt der Szene die Kalenderübersicht.",
+        "es": "Lee FamilyWall ahora y da el resumen de la agenda a la escena."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "events_today",
+          "type": "number",
+          "label": {
+            "en": "Events today",
+            "fr": "Événements aujourd'hui",
+            "de": "Termine heute",
+            "es": "Eventos de hoy"
+          }
+        },
+        {
+          "key": "upcoming_events",
+          "type": "number",
+          "label": {
+            "en": "Upcoming events",
+            "fr": "Événements à venir",
+            "de": "Anstehende Termine",
+            "es": "Próximos eventos"
+          }
+        },
+        {
+          "key": "next_event",
+          "type": "string",
+          "label": {
+            "en": "Next event",
+            "fr": "Prochain événement",
+            "de": "Nächster Termin",
+            "es": "Próximo evento"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "family_overview",
+      "label": {
+        "en": "FamilyWall overview",
+        "fr": "Aperçu FamilyWall",
+        "de": "FamilyWall-Übersicht",
+        "es": "Resumen de FamilyWall"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Events today and coming up, the next events and a list, with a button to add an item.",
+        "fr": "Événements du jour et à venir, prochains rendez-vous et une liste, avec un bouton pour ajouter.",
+        "de": "Termine heute und demnächst, die nächsten Termine und eine Liste, mit Knopf zum Hinzufügen.",
+        "es": "Eventos de hoy y próximos, los siguientes eventos y una lista, con un botón para añadir."
+      },
+      "icon": "calendar",
+      "settings": [
+        {
+          "key": "list",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "List to show",
+            "fr": "Liste à afficher",
+            "de": "Angezeigte Liste",
+            "es": "Lista que mostrar"
+          },
+          "description": {
+            "en": "Empty: the shopping list.",
+            "fr": "Vide : la liste de courses.",
+            "de": "Leer: die Einkaufsliste.",
+            "es": "Vacío: la lista de la compra."
+          }
+        }
+      ],
+      "action_timeout_seconds": 60
     }
   ]
 }

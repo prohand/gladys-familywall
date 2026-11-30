@@ -1,77 +1,127 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { FAMILY_OVERVIEW_WIDGET, OVERVIEW_ACTIONS } from '../src/widgets.js';
+import { TEXTS } from '../src/i18n.js';
+import { SHOPPING_LIST_ID, TODO_LIST_ID } from './helpers/fake-familywall.js';
+import { setup } from './helpers/setup.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const getContent = async (gladys, options = {}) => {
+  const ack = await gladys.fake.widgetGet(FAMILY_OVERVIEW_WIDGET, options);
+  assert.equal(ack.success, true, ack.error);
+  return ack.data.content;
+};
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+const findAll = (content, type) => content.components.filter((c) => c.type === type);
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
-
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
+test('the overview is rendered exactly as sent, in every language', async () => {
+  const { gladys } = await setup();
+  for (const language of ['en', 'fr', 'de', 'es']) {
+    // [] = nothing the core would drop, truncate or trim to the content budget.
+    assert.deepEqual(validateWidgetContent(await getContent(gladys, { language })), []);
   }
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
-    ),
+test('the overview shows the counts, the next events and the shopping list', async () => {
+  const { gladys } = await setup();
+  const content = await getContent(gladys, { language: 'fr' });
+  assert.deepEqual(
+    findAll(content, 'value').map((tile) => tile.value),
+    [2, 2, 2],
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
+  const [events] = findAll(content, 'card-list');
+  assert.deepEqual(
+    events.items.map((item) => [item.title, item.subtitle]),
+    [
+      ['Dentiste', '14:30 · Cabinet du Dr Roux'],
+      ['Anniversaire de Léa', 'mer. 2 déc.'],
+    ],
+  );
+  const [body] = findAll(content, 'text');
+  assert.equal(body.text.fr, 'Courses : Lait, Œufs (12)');
+  assert.equal(body.text.en, 'Courses: Lait, Œufs (12)');
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
+test('the widget settings can pick another list', async () => {
+  const { gladys } = await setup();
+  const content = await getContent(gladys, {
+    settings: { list: 'ext:test-integration:list:102' },
+  });
+  const [body] = findAll(content, 'text');
+  assert.equal(body.text.en, 'À faire: Nothing left');
+  const add = findAll(content, 'button').find((b) => b.action.key === OVERVIEW_ACTIONS.ADD_ITEM);
+  assert.equal(add.action.params.list, 'ext:test-integration:list:102');
+});
+
+test('without any event, the overview says so', async () => {
+  const { gladys, familyWall, service } = await setup();
+  familyWall.data.events = [];
+  await service.refresh();
+  const content = await getContent(gladys);
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.equal(findAll(content, 'card-list').length, 0);
+  assert.ok(findAll(content, 'text').some((text) => text.text.en === TEXTS.noUpcomingEvent.en));
+});
+
+test('not configured: the overview tells what to do', async () => {
+  const { gladys } = await setup({ config: {} });
+  const content = await getContent(gladys);
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.deepEqual(content.components[0].text, TEXTS.missingCredentials);
+});
+
+test('wrong password: the overview says it', async () => {
+  const { gladys } = await setup({ config: { email: 'alice@example.com', password: 'nope' } });
+  const content = await getContent(gladys);
+  assert.deepEqual(content.components[0].text, TEXTS.authFailed);
+});
+
+test('the "add" button adds the typed item to the shown list', async () => {
+  const { gladys, familyWall } = await setup();
+  const content = await getContent(gladys);
+  const add = findAll(content, 'button').find((b) => b.action.key === OVERVIEW_ACTIONS.ADD_ITEM);
+  const ack = await gladys.fake.widgetAction(
+    FAMILY_OVERVIEW_WIDGET,
+    add.action.key,
+    add.action.params,
+    { settings: {}, values: { item: 'Confiture' } },
+  );
+  assert.equal(ack.success, true, ack.error);
+  assert.equal(ack.data.message.fr, '« Confiture » ajouté');
+  assert.ok(ack.data.message.en.length <= 200);
+  assert.ok(familyWall.list(SHOPPING_LIST_ID).items.some((item) => item.text === 'Confiture'));
+  assert.ok(!familyWall.list(TODO_LIST_ID).items.length, 'only the shown list');
+  assert.equal(gladys.fake.sceneEvents.length, 0, 'our own change fires no trigger');
+});
+
+test('the "add" button refuses to run without the typed item (older Gladys)', async () => {
+  const { gladys } = await setup();
+  const ack = await gladys.fake.widgetAction(FAMILY_OVERVIEW_WIDGET, OVERVIEW_ACTIONS.ADD_ITEM, {
+    list: 'ext:test-integration:list:101',
+  });
+  assert.equal(ack.success, false);
+});
+
+test('the "refresh" button reads FamilyWall again', async () => {
+  const { gladys, familyWall } = await setup();
+  const before = familyWall.endpoints('taskgettasklists').length;
+  const ack = await gladys.fake.widgetAction(FAMILY_OVERVIEW_WIDGET, OVERVIEW_ACTIONS.REFRESH, {});
+  assert.equal(ack.success, true, ack.error);
+  assert.equal(familyWall.endpoints('taskgettasklists').length, before + 1);
 });
 
 test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
+  const { gladys } = await setup();
+  const ack = await gladys.fake.widgetAction(FAMILY_OVERVIEW_WIDGET, 'self_destruct', {});
+  assert.equal(ack.success, false);
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('the widget is nudged when the FamilyWall data changes, not otherwise', async () => {
+  const { gladys, familyWall, service } = await setup();
+  const before = gladys.fake.widgetRefreshes.length;
+  await service.refresh();
+  assert.equal(gladys.fake.widgetRefreshes.length, before, 'nothing changed');
+  familyWall.list(SHOPPING_LIST_ID).items[0].complete = 'true';
+  await service.refresh();
+  assert.deepEqual(gladys.fake.widgetRefreshes.slice(before), [FAMILY_OVERVIEW_WIDGET]);
 });

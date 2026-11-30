@@ -26,6 +26,10 @@ once users can update.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration handles the FamilyWall e-mail and password of the user: it keeps them in the
+Gladys configuration (the password as a secret), sends them only to `api.familywall.com` over
+HTTPS, keeps the session in memory and never logs them. A leak of any of them is in scope.
+
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
 the third-party services and APIs this integration talks to.
