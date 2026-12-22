@@ -31,13 +31,19 @@ export function registerHandlers(gladys, options = {}) {
     });
 
   // --- Connection lifecycle ---------------------------------------------------
-  gladys.on('connected', async () => {
-    service.setConfig(await gladys.getConfig());
+  // Nobody awaits this listener: an error escaping it would stop the container.
+  // When Gladys refuses the read, the SDK still holds the configuration it read
+  // just before emitting 'connected'.
+  const onConnected = async () => {
+    service.setConfig(await gladys.getConfig().catch(() => gladys.config));
     // Gladys may have restarted: report the status and the devices again.
     service.resetReported();
     await refreshQuietly({ forceDevices: true });
     service.start();
-  });
+  };
+  gladys.on('connected', () =>
+    onConnected().catch((err) => logger.error(`Start failed: ${err.message}`)),
+  );
 
   gladys.on('disconnected', () => {
     service.stop();
