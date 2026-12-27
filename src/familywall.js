@@ -15,6 +15,8 @@
 // Never log the password, the session cookie or the CSRF token.
 // -----------------------------------------------------------------------------
 
+import { dateFormatter } from './dateFormatter.js';
+
 export const FAMILYWALL_API_URL = 'https://api.familywall.com/api';
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -212,7 +214,7 @@ const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})/;
 /** Offset of `timeZone`'s wall clock against UTC at `instant`, in ms. */
 function timeZoneOffsetMs(instant, timeZone) {
   const parts = {};
-  for (const part of new Intl.DateTimeFormat('en-US', {
+  for (const part of dateFormatter('en-US', {
     timeZone,
     hourCycle: 'h23',
     year: 'numeric',
@@ -245,7 +247,7 @@ export function zonedMidnight(year, month, day, timeZone) {
 
 /** The calendar date (`{ year, month, day }`) of `instant` in `timeZone`. */
 export function zonedDate(instant, timeZone) {
-  const [year, month, day] = new Intl.DateTimeFormat('en-CA', {
+  const [year, month, day] = dateFormatter('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',

@@ -8,6 +8,7 @@
 // -----------------------------------------------------------------------------
 
 import { zonedDate } from './familywall.js';
+import { dateFormatter } from './dateFormatter.js';
 
 export const TEXTS = {
   noUpcomingEvent: {
@@ -76,14 +77,14 @@ export function formatEventWhen(event, { language, timeZone, now }) {
     if (isToday) {
       return `${pick(TEXTS.today, language)}, ${pick(TEXTS.allDay, language)}`;
     }
-    return new Intl.DateTimeFormat(lang, {
+    return dateFormatter(lang, {
       timeZone,
       weekday: 'short',
       day: 'numeric',
       month: 'short',
     }).format(event.start);
   }
-  const time = new Intl.DateTimeFormat(lang, {
+  const time = dateFormatter(lang, {
     timeZone,
     hour: '2-digit',
     minute: '2-digit',
@@ -91,7 +92,7 @@ export function formatEventWhen(event, { language, timeZone, now }) {
   if (isToday) {
     return time;
   }
-  const day = new Intl.DateTimeFormat(lang, { timeZone, weekday: 'short', day: 'numeric' }).format(
+  const day = dateFormatter(lang, { timeZone, weekday: 'short', day: 'numeric' }).format(
     event.start,
   );
   return `${day} ${time}`;
@@ -99,7 +100,7 @@ export function formatEventWhen(event, { language, timeZone, now }) {
 
 /** Hours and minutes of an instant in `timeZone` ("14:30"). */
 export function formatTime(instant, timeZone) {
-  return new Intl.DateTimeFormat('en-GB', {
+  return dateFormatter('en-GB', {
     timeZone,
     hour: '2-digit',
     minute: '2-digit',
